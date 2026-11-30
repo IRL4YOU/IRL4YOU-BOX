@@ -21,7 +21,7 @@
 
 Software für die IRL4YOU Box: ein kleiner Rechner (Orange Pi 5 Plus oder Rock 5B+) für Livestreams aus dem Alltag. Die Box nimmt Kameras, HDMI und Handys auf, mischt sie (Bild-in-Bild), kodiert per Hardware und sendet gebündelt über mehrere Leitungen (Mobilfunk, WLAN, LAN) zu Twitch & Co.
 
-Entwickelt von [Bittersweet1987](https://discord.com/users/232451293040476160) und [Akinos01 (IRL4YOU)](https://discord.com/users/523858990510243861). Webseite: [irl4you.de](https://irl4you.de).
+Entwickelt von [Bittersweet1987](https://discord.com/users/232451293040476160) und [Akinos01 (IRL4YOU)](https://discord.com/users/523858990510243861). Webseite: [Projektseite auf irl4you.de](https://irl4you.de/irl4you-box.html).
 
 Läuft auf Ubuntu 26.04 mit Rockchip-Kernel 6.1.
 
@@ -74,7 +74,7 @@ Anfragen zu Änderungen per Discord: [Bittersweet1987](https://discord.com/users
 
 Software for the IRL4YOU Box: a small computer (Orange Pi 5 Plus or Rock 5B+) for live streaming on the go. The box takes in cameras, HDMI and phones, mixes them (picture-in-picture), encodes in hardware and sends the stream bonded over several links (cellular, Wi-Fi, LAN) to Twitch and others.
 
-Developed by [Bittersweet1987](https://discord.com/users/232451293040476160) and [Akinos01 (IRL4YOU)](https://discord.com/users/523858990510243861). Website: [irl4you.de](https://irl4you.de).
+Developed by [Bittersweet1987](https://discord.com/users/232451293040476160) and [Akinos01 (IRL4YOU)](https://discord.com/users/523858990510243861). Website: [project page on irl4you.de](https://irl4you.de/en/irl4you-box.html).
 
 Runs on Ubuntu 26.04 with the Rockchip 6.1 kernel.
 
