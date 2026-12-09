@@ -338,7 +338,8 @@ class HdmiService:
     CAMERA_NAMES = ("HDMI", "HDMI-Eingang", "HDMI 2")
     USB_NAMES = ("USB-Kamera", "USB-Webcam", "USB 2")
     MOBCAM_NAMES = ("Mobcam", "Mobcam 2")
-    IRLCAM_NAMES = ("IRL4YOU Cam", "IRL4YOU Cam 2")
+    IRLCAM_NAMES = ("IRL4YOU USB-Cam", "IRL4YOU USB-Cam 2")
+    IRLCAM_OLD = ("IRL4YOU Cam", "IRL4YOU Cam 2", "IRL4YOU Cam 3")      # bis zur Umbenennung der App vergebene Standardnamen: bleiben gültig und werden nicht umbenannt
     TEST_NAMES = ("Testbild", "Testbild 2")
     ALLOWED = ("enabled", "bitrate", "fps", "audio", "source", "usb_format", "audio_offset_ms")
     TTL = 1.5
@@ -408,24 +409,24 @@ class HdmiService:
         role = "main" if "main" not in roles else "pip" if "pip" not in roles else "extra"
         taken = {c["name"].casefold() for c in self.cams.cams}
         names = self.TEST_NAMES if source == "test" else self.IRLCAM_NAMES if source == "irlcam" else self.MOBCAM_NAMES if source == "mobcam" else self.USB_NAMES if source == "usb" else self.CAMERA_NAMES
-        name = next((n for n in names if n.casefold() not in taken), "USB-Kamera 2" if source == "usb" else "Mobcam 3" if source == "mobcam" else "IRL4YOU Cam 3" if source == "irlcam" else "Testbild 3" if source == "test" else "HDMI-Kamera")
+        name = next((n for n in names if n.casefold() not in taken), "USB-Kamera 2" if source == "usb" else "Mobcam 3" if source == "mobcam" else "IRL4YOU USB-Cam 3" if source == "irlcam" else "Testbild 3" if source == "test" else "HDMI-Kamera")
         try:
             self.cams.add(name, HDMI_KEY, role)
         except ValueError:
             pass
 
     def _auto_names(self):
-        return {n.casefold() for t in (self.CAMERA_NAMES, self.USB_NAMES, self.MOBCAM_NAMES, self.IRLCAM_NAMES, self.TEST_NAMES) for n in t} | {"hdmi-kamera", "usb-kamera 2", "mobcam 3", "irl4you cam 3", "testbild 3"}
+        return {n.casefold() for t in (self.CAMERA_NAMES, self.USB_NAMES, self.MOBCAM_NAMES, self.IRLCAM_NAMES, self.IRLCAM_OLD, self.TEST_NAMES) for n in t} | {"hdmi-kamera", "usb-kamera 2", "mobcam 3", "irl4you usb-cam 3", "testbild 3"}
 
     def rename_for(self, source):
-        """Hat die Kamera noch einen Standardnamen (HDMI, USB-Kamera, Mobcam, IRL4YOU Cam, Testbild), bekommt sie beim Quellenwechsel den passenden."""
+        """Hat die Kamera noch einen Standardnamen (HDMI, USB-Kamera, Mobcam, IRL4YOU USB-Cam, Testbild), bekommt sie beim Quellenwechsel den passenden."""
         if not self.cams:
             return
         cam = next((c for c in self.cams.cams if c["key"] == HDMI_KEY), None)
         if cam is None or cam["name"].casefold() not in self._auto_names():
             return
         names = self.TEST_NAMES if source == "test" else self.IRLCAM_NAMES if source == "irlcam" else self.MOBCAM_NAMES if source == "mobcam" else self.USB_NAMES if source == "usb" else self.CAMERA_NAMES
-        if cam["name"] in names:
+        if cam["name"] in names or (source == "irlcam" and cam["name"] in self.IRLCAM_OLD):
             return
         taken = {c["name"].casefold() for c in self.cams.cams if c is not cam}
         name = next((n for n in names if n.casefold() not in taken), None)
@@ -448,7 +449,7 @@ class HdmiService:
                 if k in resp:
                     out[k] = resp[k]
             ph = resp.get("phone")
-            if isinstance(ph, dict):                 # Handydaten der IRL4YOU Cam (nur mit angestecktem Handy): nur bekannte Felder, nur Zahlen
+            if isinstance(ph, dict):                 # Handydaten der IRL4YOU USB-Cam (nur mit angestecktem Handy): nur bekannte Felder, nur Zahlen
                 ph = {k: v for k, v in ph.items() if k in ("bat", "chg", "plug", "cur", "cur_cal", "temp", "thermal") and isinstance(v, (int, float)) and not isinstance(v, bool)}
                 hist = resp["phone"].get("hist")
                 if ph and isinstance(hist, list):

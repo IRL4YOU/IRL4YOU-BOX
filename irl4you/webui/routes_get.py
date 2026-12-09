@@ -197,7 +197,7 @@ class GetRoutes:
             return self.reply(200, self.uplinktest.status() if self.uplinktest else {"tests": {}, "busy": False, "health": None, "sending": False})
         if path == "/api/pipeline":
             hs = (self.hdmi.status().get("settings") or {}) if getattr(self, "hdmi", None) else {}
-            st = self.pipeline.status(self.cams.listing(""), {HDMI_KEY} if hs.get("source") == "irlcam" else set())      # Handy der IRL4YOU Cam: nur sie hat „Hochkant-Bild“
+            st = self.pipeline.status(self.cams.listing(""), {HDMI_KEY} if hs.get("source") == "irlcam" else set())      # Handy der IRL4YOU USB-Cam: nur sie hat „Hochkant-Bild“
             st["live"] = {"main": self.send.delay_live(), "pips": self.send.delay_live_pips()}
             return self.reply(200, st)
         if path == "/api/send":
