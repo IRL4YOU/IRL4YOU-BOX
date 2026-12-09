@@ -1,4 +1,4 @@
-"""Hochkant-Bild (Seite „Bild“): steht das Handy der IRL4YOU Cam hochkant, füllt es die ganze Höhe, links, Mitte oder rechts; die andere Kamera bleibt daneben sichtbar."""
+"""Hochkant-Bild (Seite „Bild“): steht das Handy der IRL4YOU USB-Cam hochkant, füllt es die ganze Höhe, links, Mitte oder rechts; die andere Kamera bleibt daneben sichtbar."""
 import json
 import os
 import sys
@@ -138,7 +138,7 @@ class TestHochkant(unittest.TestCase):
     def test_schalter_nur_fuer_handy_der_irl4you_cam(self):
         with open(os.path.join(self.d, "hdmi.json"), "w") as f:
             json.dump({"source": "irlcam", "key": "hdmi"}, f)
-        cams = [{"key": "hdmi", "name": "IRL4YOU Cam"}, {"key": "cam2", "name": "Andere"}]
+        cams = [{"key": "hdmi", "name": "IRL4YOU USB-Cam"}, {"key": "cam2", "name": "Andere"}]
         phones = {c["key"]: c["phone"] for c in self.store.status(cams)["cameras"]}
         self.assertEqual(phones, {"hdmi": True, "cam2": False})
         with open(os.path.join(self.d, "hdmi.json"), "w") as f:
@@ -149,7 +149,7 @@ class TestHochkant(unittest.TestCase):
 
     def test_handy_kennzeichen_vom_hdmi_dienst(self):
         """Der Webdienst darf hdmi.json nicht lesen (nur root); das Kennzeichen kommt vom HDMI-Dienst und wird übergeben."""
-        cams = [{"key": "hdmi", "name": "IRL4YOU Cam"}, {"key": "cam2", "name": "Andere"}]
+        cams = [{"key": "hdmi", "name": "IRL4YOU USB-Cam"}, {"key": "cam2", "name": "Andere"}]
         phones = {c["key"]: c["phone"] for c in self.store.status(cams, {"hdmi"})["cameras"]}
         self.assertEqual(phones, {"hdmi": True, "cam2": False})
         self.assertFalse(any(c["phone"] for c in self.store.status(cams, set())["cameras"]))

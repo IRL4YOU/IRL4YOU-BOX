@@ -76,7 +76,7 @@ class TestHdmiKameraAus(unittest.TestCase):
         from types import SimpleNamespace as NS
         H = irl("webui.http_stats").HttpStats
         h = object.__new__(H)
-        cams = [{"key": "hdmi", "name": "IRL4YOU Cam", "state": "offline"}, {"key": "dji-1", "name": "Osmo", "state": "live", "fps": 30}]
+        cams = [{"key": "hdmi", "name": "IRL4YOU USB-Cam", "state": "offline"}, {"key": "dji-1", "name": "Osmo", "state": "live", "fps": 30}]
         seen = {}
         h.sampler = NS(sample=lambda: {"alerts": []})
         h.usbwatch = NS(alerts=lambda: [])
