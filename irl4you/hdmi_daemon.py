@@ -26,7 +26,7 @@ KEY_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 DEFAULTS = {"enabled": False, "key": "hdmi", "bitrate": 8000, "fps": 30, "audio": "hdmi", "source": "hdmi", "usb_format": "auto", "audio_offset_ms": 0}
 AUDIO_OFFSET_RANGE = (-1000, 1000)      # Ton gegenüber dem Bild verschieben (ms, positiv = Ton später); gilt, wenn der Ton von einer USB-Tonkarte oder dem Analogeingang kommt
 SOURCE_CHOICES = ("hdmi", "usb", "mobcam", "irlcam", "test")
-PHONE_SOURCES = ("mobcam", "irlcam")      # Quellen, bei denen ein Handy per USB Bild und Ton liefert (iPhone mit Moblin / Android mit der App IRL4YOU Cam)
+PHONE_SOURCES = ("mobcam", "irlcam")      # Quellen, bei denen ein Handy per USB Bild und Ton liefert (iPhone mit Moblin / Android mit der App IRL4YOU USB-Cam)
 TEST_SIZE = (1280, 720)
 TEST_TONES = ((440, -1), (660, 1))
 TEST_LOGO = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='3' y='3' width='58' height='58' rx='14' fill='#0f172a' stroke='#22d3ee' stroke-width='4'/>"
@@ -45,11 +45,13 @@ ANDROID_VENDORS = ("04e8", "2a70", "22d9", "18d1", "2717", "12d1", "0fce", "0bb4
 IRLCAM_GAP = 8.0                             # so lange gilt das Handy als noch da, wenn es sich nach dem Umschalten in den Zubehör-Modus neu meldet
 IRLCAM_WAIT_APP = "Warte auf die App"        # Zeile des Hilfsprogramms: Handy ist verbunden, die App sendet noch nicht
 IRLCAM_WAIT_PHONE = "Warte auf das Handy"    # Zeile des Hilfsprogramms: Handy wird noch umgeschaltet
-IRLCAM_APP_TEXT = "Warte auf die App: am Handy IRL4YOU Cam öffnen (beim ersten Mal den USB-Zugriff mit „Immer“ bestätigen)"
+IRLCAM_APP_TEXT = "Warte auf die App: am Handy IRL4YOU USB-Cam öffnen (beim ersten Mal den USB-Zugriff mit „Immer“ bestätigen)"
 IRLCAM_PHONE_TEXT = "Kein Android-Handy angeschlossen (USB-Datenkabel, Handy entsperren)"
 IRLCAM_SWITCH_TEXT = "Das Handy wird für die App vorbereitet (Handy entsperren, USB-Kabel prüfen)"
 MOBCAM_WAIT = "Warte auf Moblin"
 PHONE_LINE_RE = re.compile(r"^Handy: (\{.*\})$")                     # Zeile des Hilfsprogramms mit Akku, Laden, Strom und Temperatur des Handys
+HELPER_LOG_RE = re.compile(r"^(Handy verbunden|Verbindung zum Handy beendet|Warte auf das Handy|Warte auf die App|info: Seit \d+ s geht kein Bild|info: Die App dreht"
+                           r"|info: Bildgröße|info: Bild kam|info: Ton vom USB-Mikrofon|info: Kein USB-Mikrofon|info: Aufnahme des USB-Mikrofons)")   # Ereignisse des Hilfsprogramms, die ins Journal gehören (Fehlersuche: wann riss die Verbindung zum Handy ab)
 PHONE_FRESH_S = 15.0                                                   # so lange gelten die Handydaten nach der letzten Zeile als aktuell
 PHONE_HIST_S = 60.0                                                    # Abstand der Punkte im Akkuverlauf der Kachel
 PHONE_HIST_MAX = 360                                                   # so viele Punkte bleiben erhalten (6 Stunden)
@@ -403,7 +405,7 @@ def mobcam_feeder_argv(cfg, rtmp_port=RTMP_PORT, rtmp_app=RTMP_APP, helper=MOBCA
 
 
 def irlcam_feeder_argv(cfg, rtmp_port=RTMP_PORT, rtmp_app=RTMP_APP, helper=IRLCAM_HELPER):
-    """Android-Handy mit der App IRL4YOU Cam: Bild und Ton kommen per USB-Zubehör-Protokoll, das Hilfsprogramm reicht sie unverändert an SRS."""
+    """Android-Handy mit der App IRL4YOU USB-Cam: Bild und Ton kommen per USB-Zubehör-Protokoll, das Hilfsprogramm reicht sie unverändert an SRS."""
     cfg = clean_settings(cfg)
     argv = mobcam_feeder_argv(cfg, rtmp_port, rtmp_app, helper=helper)
     if cfg["audio"] == "usb":                       # Ton vom USB-Mikrofon (Empfänger) statt vom Handy; das Hilfsprogramm sucht die Tonkarte selbst
@@ -522,6 +524,7 @@ class Daemon:
         self.usb = {"present": False, "name": "", "node": "", "format": "", "audio": "", "power": False}
         self.mobcam_fmt = ""
         self.phone, self.phone_logged, self.phone_hist = None, -1e9, []
+        self._helper_last = ""
         self.irl_seen = None
         self.usb_choice = None
         self.usb_bad = set()
@@ -729,7 +732,7 @@ class Daemon:
                 del self.phone_hist[:-PHONE_HIST_MAX]
         if first or d.get("chg") != chg_old or now - self.phone_logged >= PHONE_LOG_S:
             self.phone_logged = now
-            log.info("IRL4YOU Cam: Handy %s", ", ".join(x for x in (
+            log.info("IRL4YOU USB-Cam: Handy %s", ", ".join(x for x in (
                 "Akku %s %%" % d["bat"] if "bat" in d else "", ("lädt" if d["chg"] else "lädt nicht") if "chg" in d else "",
                 "%s mA" % d["cur"] if "cur" in d else ("Stromrichtung noch nicht erkannt" if d.get("cur_cal") == 0 else ""),
                 ("Kabel" if d["plug"] else "ohne Kabel") if "plug" in d else "", "%s °C" % d["temp"] if "temp" in d else "",
@@ -758,10 +761,13 @@ class Daemon:
                 p = PHONE_LINE_RE.match(text)
                 if p:
                     self._phone_seen(p.group(1))
+                if HELPER_LOG_RE.match(text) and text != self._helper_last:      # gleiche Zeile nacheinander nur einmal (die Wartemeldung kommt alle 3 s)
+                    self._helper_last = text
+                    log.info("IRL4YOU USB-Cam: %s", text)
                 m = MOBCAM_FORMAT_RE.match(text)
                 if m:
                     self.mobcam_fmt = "%s×%s %s%s" % (m.group(1), m.group(2), "HEVC" if m.group(3) == "HEVC" else "H.264", " %s fps" % m.group(4) if m.group(4) else "")
-                    log.info("%s: Bild %s", "IRL4YOU Cam" if self.cfg.get("source") == "irlcam" else "Mobcam", self.mobcam_fmt)
+                    log.info("%s: Bild %s", "IRL4YOU USB-Cam" if self.cfg.get("source") == "irlcam" else "Mobcam", self.mobcam_fmt)
         except Exception:
             pass
 
@@ -803,6 +809,7 @@ class Daemon:
         self.tail.clear()
         self.mobcam_fmt = ""
         self.phone, self.phone_logged = None, -1e9
+        self._helper_last = ""
         try:
             self.proc = await self._spawn(argv)
         except Exception as e:
