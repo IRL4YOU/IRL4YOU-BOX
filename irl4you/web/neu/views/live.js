@@ -285,7 +285,7 @@
     const upSel = (m, sr) => { const sel = sr && sr.settings ? sr.settings.uplinks : null; const nets = Object.entries(m.net || {}), f = sel ? nets.filter(([n]) => sel.includes(n)) : []; return f.length ? f : nets; };
     const upTotal = (m, sr) => upSel(m, sr).reduce((a, [, v]) => a + (+v.tx_mbit || 0), 0);
     const upShown = (m, sr) => { const wire = upTotal(m, sr), pay = m.payload_mbit == null ? null : +m.payload_mbit; return pay == null || isNaN(pay) ? wire : Math.min(pay, wire); };
-    /* Kachel „Handy“ (IRL4YOU Cam): Akku, Laden, Strom und Temperatur, so wie die App sie über das USB-Kabel meldet. Ohne angestecktes Handy oder ohne Werte gibt es sie nicht. */
+    /* Kachel „Handy“ (IRL4YOU USB-Cam): Akku, Laden, Strom und Temperatur, so wie die App sie über das USB-Kabel meldet. Ohne angestecktes Handy oder ohne Werte gibt es sie nicht. */
     let phoneCv = null, phoneInfo = { tone: '', curTone: 'ok', hot: '', amount: '', temp: '', span: '' };
     const phoneCard = stat => {
       const p = (App.data.hdmi || {}).phone;
@@ -403,7 +403,7 @@
       }
       if (a.kind === 'cam') return { title: (a.cam === 'dji' ? 'DJI-Kamera ausgefallen: ' : 'Kamera ausgefallen: ') + (a.name || ''), text: [when(a.t), a.cam === 'dji' ? 'Bluetooth getrennt, Akku leer oder Kamera ausgeschaltet. Kamera aufwecken und die Verbindung prüfen.' : 'Die Kamera sendet nicht mehr. Akku, WLAN-Verbindung und Kabel prüfen.'].join(' · '), dismiss: true };
       if (a.kind === 'hdmi' && a.rate) return { title: '', text: 'Die Bitrate der Mobcam ist zu hoch. Bitte in Moblin höchstens 10 Mbit/s einstellen.', dismiss: false };
-      if (a.kind === 'hdmi') return { title: a.src === 'usb' ? 'USB-Kamera nicht gefunden' : a.src === 'mobcam' ? 'iPhone nicht gefunden' : a.src === 'irlcam' ? 'Android-Handy nicht gefunden' : 'HDMI: kein Signal', text: [when(a.t), a.src === 'usb' ? 'Kamera anstecken und einschalten: Sie muss sich als USB-Webcam (UVC) melden, bei Action-Kameras im Webcam-Modus.' : a.src === 'mobcam' ? 'iPhone mit einem USB-Datenkabel anstecken, entsperren und „Vertrauen“ tippen. In Moblin muss die Stream-Adresse mobcam://localhost:7790 stehen.' : a.src === 'irlcam' ? 'Android-Handy mit einem USB-Datenkabel anstecken und entsperren. Die App IRL4YOU Cam muss auf dem Handy geöffnet sein.' : 'Kabel prüfen und die Kamera einschalten: Sie muss ein Bild ausgeben.'].join(' · '), dismiss: true };
+      if (a.kind === 'hdmi') return { title: a.src === 'usb' ? 'USB-Kamera nicht gefunden' : a.src === 'mobcam' ? 'iPhone nicht gefunden' : a.src === 'irlcam' ? 'Android-Handy nicht gefunden' : 'HDMI: kein Signal', text: [when(a.t), a.src === 'usb' ? 'Kamera anstecken und einschalten: Sie muss sich als USB-Webcam (UVC) melden, bei Action-Kameras im Webcam-Modus.' : a.src === 'mobcam' ? 'iPhone mit einem USB-Datenkabel anstecken, entsperren und „Vertrauen“ tippen. In Moblin muss die Stream-Adresse mobcam://localhost:7790 stehen.' : a.src === 'irlcam' ? 'Android-Handy mit einem USB-Datenkabel anstecken und entsperren. Die App IRL4YOU USB-Cam muss auf dem Handy geöffnet sein.' : 'Kabel prüfen und die Kamera einschalten: Sie muss ein Bild ausgeben.'].join(' · '), dismiss: true };
       if (a.kind === 'dstate' && (a.names || []).length) return { title: a.text || 'Meldung', text: 'Wartet im Kernel: ' + a.names.join(', '), dismiss: false };
       return { title: a.text || 'Meldung', text: '', dismiss: false };
     }

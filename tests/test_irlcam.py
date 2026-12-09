@@ -1,4 +1,4 @@
-"""IRL4YOU Cam: Android-Handy mit der App per USB-Kabel als Kamera (Quelle "irlcam"). Bild und Ton gehen unverändert als RTMP an die Box."""
+"""IRL4YOU USB-Cam: Android-Handy mit der App per USB-Kabel als Kamera (Quelle "irlcam"). Bild und Ton gehen unverändert als RTMP an die Box."""
 import asyncio
 import json
 import os
@@ -167,7 +167,7 @@ class TestIrlcamDienst(unittest.TestCase):
         usb = tempfile.mkdtemp()
         _write(os.path.join(usb, "4-1.3", "idVendor"), "04e8\n")
         d = self._daemon(usb, [])
-        d.tail.append(self.hd.IRLCAM_WAIT_APP + " (IRL4YOU Cam am Handy öffnen)")
+        d.tail.append(self.hd.IRLCAM_WAIT_APP + " (IRL4YOU USB-Cam am Handy öffnen)")
         d.started = d.clock() - 100
         asyncio.run(d._watch_stream())
         self.assertEqual(d.state, "starting")
@@ -231,6 +231,24 @@ class TestIrlcamDienst(unittest.TestCase):
         d._phone_seen(json.dumps({"bat": 50, "chg": 0}))
         self.assertEqual([b for _, b in d.phone_hist], [50])
 
+    def test_ereignisse_des_helfers_stehen_im_journal(self):
+        d = self._daemon(tempfile.mkdtemp(), [], proc=True)
+
+        async def lauf():
+            r = asyncio.StreamReader()
+            for z in ("Handy verbunden (USB-Zubehör)", "Warte auf die App (IRL4YOU USB-Cam am Handy öffnen)", "Warte auf die App (IRL4YOU USB-Cam am Handy öffnen)",
+                      "Warte auf die App (IRL4YOU USB-Cam am Handy öffnen)", "info: App: Kamera 50/s, gesendet 49/s", "Bild: 1920x1080 HEVC 60 fps, Ton: aus",
+                      "Verbindung zum Handy beendet: Operation timed out", "Warte auf das Handy (kein Handy)"):
+                r.feed_data((z + "\n").encode())
+            r.feed_eof()
+            await d._drain(types.SimpleNamespace(stderr=r))
+        with self.assertLogs("pipbox-hdmi", level="INFO") as cm:
+            asyncio.run(lauf())
+        msgs = [r.getMessage() for r in cm.records]
+        self.assertEqual(msgs, ["IRL4YOU USB-Cam: Handy verbunden (USB-Zubehör)", "IRL4YOU USB-Cam: Warte auf die App (IRL4YOU USB-Cam am Handy öffnen)",
+                                "IRL4YOU USB-Cam: Bild 1920×1080 HEVC 60 fps",
+                                "IRL4YOU USB-Cam: Verbindung zum Handy beendet: Operation timed out", "IRL4YOU USB-Cam: Warte auf das Handy (kein Handy)"])
+
     def test_handystand_im_journal_alle_fuenf_minuten_und_beim_wechsel(self):
         d = self._daemon(tempfile.mkdtemp(), [], proc=True)
         with self.assertLogs("pipbox-hdmi", level="INFO") as cm:
@@ -241,12 +259,12 @@ class TestIrlcamDienst(unittest.TestCase):
             self.t += self.hd.PHONE_LOG_S
             d._phone_seen(json.dumps({"bat": 95, "chg": 0}))
         msgs = [r.getMessage() for r in cm.records]
-        self.assertEqual(msgs, ["IRL4YOU Cam: Handy Akku 97 %, lädt, 312 mA, 31.5 °C", "IRL4YOU Cam: Handy Akku 96 %, lädt nicht",
-                                "IRL4YOU Cam: Handy Akku 95 %, lädt nicht"])
+        self.assertEqual(msgs, ["IRL4YOU USB-Cam: Handy Akku 97 %, lädt, 312 mA, 31.5 °C", "IRL4YOU USB-Cam: Handy Akku 96 %, lädt nicht",
+                                "IRL4YOU USB-Cam: Handy Akku 95 %, lädt nicht"])
         with self.assertLogs("pipbox-hdmi", level="INFO") as cm:
             self.t += self.hd.PHONE_LOG_S
             d._phone_seen(json.dumps({"bat": 92, "chg": 1, "plug": 1, "cur_cal": 0, "temp": 30.0}))
-        self.assertEqual([r.getMessage() for r in cm.records], ["IRL4YOU Cam: Handy Akku 92 %, lädt, Stromrichtung noch nicht erkannt, Kabel, 30.0 °C"])
+        self.assertEqual([r.getMessage() for r in cm.records], ["IRL4YOU USB-Cam: Handy Akku 92 %, lädt, Stromrichtung noch nicht erkannt, Kabel, 30.0 °C"])
 
 
 class FakeRtmp:
@@ -811,7 +829,7 @@ class TestUsbMikrofon(unittest.TestCase):
         d = self.hd.Daemon(tempfile.mkdtemp(), device="/gibt/es/nicht")
         d.cfg = dict(d.cfg, source="hdmi", audio="usb")
         r = asyncio.run(d.handle({"cmd": "set", "settings": {"source": "irlcam"}}))
-        self.assertEqual((r["settings"]["source"], r["settings"]["audio"]), ("irlcam", "usb"), "USB-Mikrofon gilt auch bei der IRL4YOU Cam")
+        self.assertEqual((r["settings"]["source"], r["settings"]["audio"]), ("irlcam", "usb"), "USB-Mikrofon gilt auch bei der IRL4YOU USB-Cam")
         r = asyncio.run(d.handle({"cmd": "set", "settings": {"source": "mobcam"}}))
         self.assertEqual((r["settings"]["source"], r["settings"]["audio"]), ("mobcam", "mobcam"), "beim iPhone nicht möglich")
         d.cfg = dict(d.cfg, source="hdmi", audio="analog")
@@ -844,9 +862,9 @@ class TestIrlcamOberflaeche(unittest.TestCase):
             with open(os.path.join(ROOT, "irl4you", *p), encoding="utf-8") as f:
                 return f.read()
         js = lesen("web", "neu", "views", "kameras.js")
-        self.assertIn("['irlcam', 'IRL4YOU Cam (Android per USB)']", js)
+        self.assertIn("['irlcam', 'IRL4YOU USB-Cam (Android per USB)']", js)
         self.assertIn("Mikrofon des Handys", js)
-        self.assertIn("Die App IRL4YOU Cam auf dem Android-Handy", js)
+        self.assertIn("Die App IRL4YOU USB-Cam auf dem Android-Handy", js)
         self.assertIn("irlcam", lesen("web", "partials", "c_cams.html"))
         self.assertIn("Android-Handy nicht gefunden", lesen("web", "neu", "views", "live.js"))
 
@@ -909,7 +927,7 @@ class TestIrlcamOberflaeche(unittest.TestCase):
     def test_standardname_der_kamera(self):
         irl("hdmi_daemon")
         from webui import camservices
-        self.assertEqual(camservices.HdmiService.IRLCAM_NAMES, ("IRL4YOU Cam", "IRL4YOU Cam 2"))
+        self.assertEqual(camservices.HdmiService.IRLCAM_NAMES, ("IRL4YOU USB-Cam", "IRL4YOU USB-Cam 2"))
         self.assertIn("irl4you cam 3", camservices.HdmiService._auto_names(camservices.HdmiService))
 
 

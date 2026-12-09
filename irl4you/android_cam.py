@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Android-Handy als Kamera: Bild und Ton kommen per USB (Android Open Accessory), die Box reicht sie unverändert an SRS weiter.
 
-Reines Python ohne Zusatzpakete (USB über /dev/bus/usb, usbfs). Eigenes Protokoll zwischen der App „IRL4YOU Cam“ und der Box,
+Reines Python ohne Zusatzpakete (USB über /dev/bus/usb, usbfs). Eigenes Protokoll zwischen der App „IRL4YOU USB-Cam“ und der Box,
 kein Fremdcode. Rahmen: Typ (1 Byte), Länge (4 Byte, Big Endian), Inhalt.
   --dry          nur lesen und Kennzahlen zeigen, nichts an SRS senden
   --audio none   den Ton des Handys verwerfen und Stille senden (die Sendekette der Box braucht eine Tonspur, sonst steht sie)
@@ -670,7 +670,7 @@ def _wait_note(s):
     """Meldet alle 3 Sekunden, dass die App noch nichts sendet (die Box zeigt das an), und fordert die Konfiguration erneut an."""
     time.sleep(1)
     while s.cfg is None and not s.closed:
-        say("Warte auf die App (IRL4YOU Cam am Handy öffnen)")
+        say("Warte auf die App (IRL4YOU USB-Cam am Handy öffnen)")
         try:
             s.acc.send(CMD_CONFIG)
         except (UsbError, OSError):

@@ -379,7 +379,7 @@ class PipelineStore(PipelineBuild):
             return self.view_values(c)
 
     def phone_keys(self):
-        """Kameras, die ein Android-Handy mit der IRL4YOU Cam sind (nur sie melden ihre Ausrichtung zuverlässig; für sie gibt es „Hochkant-Bild“)."""
+        """Kameras, die ein Android-Handy mit der IRL4YOU USB-Cam sind (nur sie melden ihre Ausrichtung zuverlässig; für sie gibt es „Hochkant-Bild“)."""
         try:
             with open(os.path.join(os.path.dirname(os.path.abspath(self.path)), "hdmi.json")) as f:
                 d = json.load(f)
